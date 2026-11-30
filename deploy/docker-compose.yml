@@ -2,7 +2,11 @@ name: umami
 
 services:
   umami:
-    image: ghcr.io/marcinkuk/umami:3.5.0-umami.1
+    # Public image (anonymous pull works). To deploy the image built from this fork
+    # instead, set the GHCR package public in the GitHub UI (Packages -> umami ->
+    # Visibility -> Public) - the GitHub REST API cannot change package visibility -
+    # then use: ghcr.io/marcinkuk/umami:3.5.0-umami.1
+    image: ghcr.io/umami-software/umami:3.5.0
     ports:
       - "${UMAMI_PORT:-3000}:3000"
     environment:
