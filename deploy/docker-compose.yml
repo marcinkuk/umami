@@ -1,0 +1,59 @@
+name: umami
+
+services:
+  umami:
+    image: ghcr.io/marcinkuk/umami:3.5.0-umami.1
+    ports:
+      - "${UMAMI_PORT:-3000}:3000"
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:?POSTGRES_USER set in stack env}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD set in stack env}@db:5432/${POSTGRES_DB:?POSTGRES_DB set in stack env}
+      APP_SECRET: ${APP_SECRET:?APP_SECRET set in stack env}
+      TWO_FACTOR_ENCRYPTION_KEY: ${TWO_FACTOR_ENCRYPTION_KEY:?TWO_FACTOR_ENCRYPTION_KEY set in stack env}
+      MCP_ENABLED: ${MCP_ENABLED:-1}
+      DISABLE_TELEMETRY: ${DISABLE_TELEMETRY:-1}
+      DISABLE_UPDATES: ${DISABLE_UPDATES:-1}
+      PRIVATE_MODE: ${PRIVATE_MODE:-1}
+      SALT_ROTATION: ${SALT_ROTATION:-month}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-private}
+      IGNORE_IP: ${IGNORE_IP:-127.0.0.1}
+      COLLECT_API_ENDPOINT: ${COLLECT_API_ENDPOINT:-/g}
+      TRACKER_SCRIPT_NAME: ${TRACKER_SCRIPT_NAME:-g.js}
+    depends_on:
+      db:
+        condition: service_healthy
+    init: true
+    restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:3000/api/heartbeat"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    networks:
+      - umami
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB set in stack env}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER set in stack env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD set in stack env}
+      POSTGRES_INITDB_ARGS: --data-checksums
+    volumes:
+      - umami-db-data:/var/lib/postgresql/data
+    shm_size: 256mb
+    restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - umami
+
+volumes:
+  umami-db-data:
+
+networks:
+  umami:
